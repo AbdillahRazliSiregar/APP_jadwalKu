@@ -1,0 +1,2033 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JadwalKu — Rutinitas & To-Do List Harian (Offline PWA)</title>
+
+  <!-- PWA Readiness Meta & Manifest -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="JadwalKu" />
+
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & THEME VARIABLES (100% Pure CSS, Zero CDN)
+       ========================================================================= */
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: rgba(79, 70, 229, 0.12);
+      --primary-ring: rgba(79, 70, 229, 0.35);
+
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #e11d48;
+      --danger-hover: #be123c;
+
+      /* Light Theme */
+      --bg-body: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-hover: #e2e8f0;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --text-faint: #94a3b8;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+      --shadow-modal: 0 20px 45px rgba(15, 23, 42, 0.25);
+      --backdrop: rgba(15, 23, 42, 0.65);
+
+      /* Category Badges (Light) */
+      --cat-kesehatan-bg: #dcfce7;
+      --cat-kesehatan-text: #15803d;
+      --cat-kesehatan-border: #bbf7d0;
+
+      --cat-pengembangan-bg: #fef3c7;
+      --cat-pengembangan-text: #b45309;
+      --cat-pengembangan-border: #fde68a;
+
+      --cat-skill-bg: #e0e7ff;
+      --cat-skill-text: #3730a3;
+      --cat-skill-border: #c7d2fe;
+
+      --cat-akademik-bg: #f3e8ff;
+      --cat-akademik-text: #7e22ce;
+      --cat-akademik-border: #e9d5ff;
+
+      --cat-pribadi-bg: #ffe4e6;
+      --cat-pribadi-text: #be123c;
+      --cat-pribadi-border: #fecdd3;
+    }
+
+    [data-theme="dark"] {
+      --bg-body: #020617;
+      --bg-card: #0f172a;
+      --bg-subtle: #1e293b;
+      --bg-hover: #334155;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-faint: #64748b;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+      --shadow-modal: 0 24px 55px rgba(0, 0, 0, 0.65);
+      --backdrop: rgba(2, 6, 23, 0.78);
+
+      /* Category Badges (Dark) */
+      --cat-kesehatan-bg: rgba(16, 185, 129, 0.14);
+      --cat-kesehatan-text: #6ee7b7;
+      --cat-kesehatan-border: rgba(16, 185, 129, 0.3);
+
+      --cat-pengembangan-bg: rgba(245, 158, 11, 0.14);
+      --cat-pengembangan-text: #fcd34d;
+      --cat-pengembangan-border: rgba(245, 158, 11, 0.3);
+
+      --cat-skill-bg: rgba(99, 102, 241, 0.16);
+      --cat-skill-text: #a5b4fc;
+      --cat-skill-border: rgba(99, 102, 241, 0.35);
+
+      --cat-akademik-bg: rgba(168, 85, 247, 0.16);
+      --cat-akademik-text: #d8b4fe;
+      --cat-akademik-border: rgba(168, 85, 247, 0.35);
+
+      --cat-pribadi-bg: rgba(244, 63, 94, 0.15);
+      --cat-pribadi-text: #fda4af;
+      --cat-pribadi-border: rgba(244, 63, 94, 0.35);
+    }
+
+    /* =========================================================================
+       2. RESET & BASE STYLES
+       ========================================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.5;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================================================
+       3. LAYOUT CONTAINER & HEADER
+       ========================================================================= */
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 20px 16px 88px;
+    }
+
+    .header {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.32);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .brand-date {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Status Pill & Clock Bar */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot-online {
+      background: var(--success);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    }
+
+    .dot-offline {
+      background: var(--warning);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22);
+    }
+
+    .clock-pill {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      font-size: 0.85rem;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--primary);
+      background: var(--bg-subtle);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-subtle);
+      color: var(--text-main);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-hover);
+    }
+
+    .btn-icon {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 12px;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* =========================================================================
+       4. DAY NAVIGATION TABS
+       ========================================================================= */
+    .day-nav {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 20px;
+      scrollbar-width: none;
+    }
+
+    .day-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .day-tab {
+      flex: 1 0 84px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 10px 8px;
+      border-radius: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.84rem;
+      transition: all 0.18s ease;
+    }
+
+    .day-tab:hover {
+      border-color: var(--primary);
+      color: var(--text-main);
+    }
+
+    .day-tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.3);
+    }
+
+    .day-tab-name {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .today-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+
+    .day-tab.active .today-dot {
+      background: #ffffff;
+    }
+
+    .day-tab-count {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+    }
+
+    .day-tab.active .day-tab-count {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+
+    /* =========================================================================
+       5. PROGRESS CARD
+       ========================================================================= */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .progress-card {
+      margin-bottom: 20px;
+    }
+
+    .progress-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .progress-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .progress-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+    }
+
+    .badge-today {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    [data-theme="dark"] .badge-today {
+      color: #a5b4fc;
+    }
+
+    .progress-subtitle {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .progress-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .progress-percent {
+      color: var(--primary);
+    }
+
+    [data-theme="dark"] .progress-percent {
+      color: #818cf8;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--primary), var(--success));
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Inline Reset Confirmation Bar */
+    .inline-confirm {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      animation: fadeSlide 0.2s ease;
+    }
+
+    /* =========================================================================
+       6. TIMELINE TASK LIST
+       ========================================================================= */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .task-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 15px 16px;
+      border-radius: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      transition: all 0.2s ease;
+      animation: fadeSlide 0.22s ease;
+    }
+
+    .task-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .task-card.is-highlight {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary-ring), var(--shadow-md);
+    }
+
+    .task-card.is-completed {
+      opacity: 0.62;
+    }
+
+    /* Custom Checkbox */
+    .task-check {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      border: 2px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.18s ease;
+      color: #ffffff;
+    }
+
+    .task-check:hover {
+      border-color: var(--primary);
+    }
+
+    .task-check.checked {
+      background: var(--success);
+      border-color: var(--success);
+    }
+
+    /* Time Badge */
+    .task-time {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 68px;
+      padding: 6px 10px;
+      border-radius: 11px;
+      background: var(--bg-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .task-time-end {
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    /* Task Content */
+    .task-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .task-title {
+      font-size: 0.96rem;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .task-card.is-completed .task-title {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .status-tag {
+      font-size: 0.66rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .status-tag.ongoing {
+      background: var(--success);
+    }
+
+    .task-meta {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cat-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .cat-kesehatan {
+      background: var(--cat-kesehatan-bg);
+      color: var(--cat-kesehatan-text);
+      border-color: var(--cat-kesehatan-border);
+    }
+    .cat-pengembangan {
+      background: var(--cat-pengembangan-bg);
+      color: var(--cat-pengembangan-text);
+      border-color: var(--cat-pengembangan-border);
+    }
+    .cat-skill {
+      background: var(--cat-skill-bg);
+      color: var(--cat-skill-text);
+      border-color: var(--cat-skill-border);
+    }
+    .cat-akademik {
+      background: var(--cat-akademik-bg);
+      color: var(--cat-akademik-text);
+      border-color: var(--cat-akademik-border);
+    }
+    .cat-pribadi {
+      background: var(--cat-pribadi-bg);
+      color: var(--cat-pribadi-text);
+      border-color: var(--cat-pribadi-border);
+    }
+
+    .task-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--primary);
+    }
+
+    .icon-btn.delete:hover {
+      color: var(--danger);
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      border-radius: 16px;
+      background: var(--bg-card);
+      border: 1px dashed var(--border-strong);
+    }
+
+    .empty-icon {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 14px;
+      border-radius: 16px;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .empty-state h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .empty-state p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    /* =========================================================================
+       7. MODALS & FORMS
+       ========================================================================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: var(--backdrop);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: var(--shadow-modal);
+      animation: fadeSlide 0.2s ease;
+    }
+
+    .modal-box.wide {
+      max-width: 560px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .modal-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .form-control:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-ring);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 14px 0;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    /* Tabs inside Sync & PWA Modal */
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 5px;
+      border-radius: 13px;
+      background: var(--bg-subtle);
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      padding: 8px 6px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .tab-btn.active {
+      background: var(--bg-card);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    [data-theme="dark"] .tab-btn.active {
+      color: #a5b4fc;
+    }
+
+    .info-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-ring);
+      font-size: 0.8rem;
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+
+    .code-block-wrap {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    pre.code-box {
+      background: #020617;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      line-height: 1.5;
+      overflow-x: auto;
+      border: 1px solid #1e293b;
+      max-height: 190px;
+    }
+
+    .backup-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .backup-card {
+      padding: 16px;
+      border-radius: 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      text-align: left;
+      transition: all 0.18s ease;
+      display: block;
+      cursor: pointer;
+    }
+
+    .backup-card:hover {
+      border-color: var(--primary);
+    }
+
+    .backup-card strong {
+      display: block;
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+
+    .backup-card span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .steps-list {
+      padding-left: 18px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .steps-list li {
+      margin-bottom: 6px;
+    }
+
+    /* =========================================================================
+       8. TOAST NOTIFICATIONS & ANIMATIONS
+       ========================================================================= */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: calc(100% - 32px);
+      max-width: 380px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      background: #0f172a;
+      color: #ffffff;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      animation: fadeSlide 0.22s ease;
+      text-align: center;
+    }
+
+    [data-theme="dark"] .toast {
+      background: #f8fafc;
+      color: #0f172a;
+    }
+
+    .toast.error {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .toast.warning {
+      background: #d97706;
+      color: #ffffff;
+    }
+
+    @keyframes fadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Mobile Adjustments */
+    @media (max-width: 560px) {
+      .task-card {
+        padding: 13px 12px;
+        gap: 10px;
+      }
+      .task-time {
+        min-width: 58px;
+        padding: 5px 7px;
+        font-size: 0.76rem;
+      }
+      .backup-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="3" ry="3"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+              <path d="M9 16l2 2 4-4"></path>
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">JadwalKu</h1>
+            <p id="currentDateText" class="brand-date">Memuat tanggal...</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <!-- Tombol Install PWA (Muncul otomatis jika didukung browser) -->
+          <button id="installAppBtn" type="button" class="btn btn-primary hidden" title="Install ke Layar Utama">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Install App</span>
+          </button>
+
+          <!-- Tombol Sync & PWA -->
+          <button id="openSyncBtn" type="button" class="btn btn-secondary" title="Sync Google Sheets, Backup & Setup PWA">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+              <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+              <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+            </svg>
+            <span>Sync &amp; PWA</span>
+          </button>
+
+          <!-- Tombol Dark/Light Mode -->
+          <button id="themeToggleBtn" type="button" class="btn btn-secondary btn-icon" aria-label="Ganti Tema" title="Ganti Tema">
+            <svg id="sunIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <svg id="moonIcon" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bar Status Online/Offline & Jam Live -->
+      <div class="status-bar">
+        <div id="networkPill" class="pill">
+          <span id="networkDot" class="dot dot-online"></span>
+          <span id="networkText">Online</span>
+        </div>
+        <div class="pill clock-pill">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span id="digitalClock">00:00:00</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== DAY NAVIGATION ==================== -->
+    <nav id="dayNav" class="day-nav" aria-label="Navigasi Hari"></nav>
+
+    <!-- ==================== DAILY PROGRESS CARD ==================== -->
+    <section class="card progress-card">
+      <div class="progress-header">
+        <div>
+          <div class="progress-title-row">
+            <h2 id="activeDayTitle" class="progress-title">Jadwal Senin</h2>
+            <span id="todayBadge" class="badge-today hidden">Hari Ini</span>
+          </div>
+          <p id="motivationText" class="progress-subtitle">Ayo mulai langkah pertamamu hari ini!</p>
+        </div>
+
+        <div class="progress-actions">
+          <button id="resetDayBtn" type="button" class="btn btn-secondary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="1 4 1 10 7 10"></polyline>
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+            </svg>
+            <span>Reset Centang</span>
+          </button>
+          <button id="openAddBtn" type="button" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Tambah Jadwal</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="progress-meta">
+        <span id="progressSummary">0/0 selesai</span>
+        <span id="progressPercent" class="progress-percent">0%</span>
+      </div>
+      <div class="progress-track">
+        <div id="progressBarFill" class="progress-fill"></div>
+      </div>
+
+      <!-- Konfirmasi Inline Reset Centang -->
+      <div id="inlineResetConfirm" class="inline-confirm hidden">
+        <span>Reset semua centang di hari <strong id="resetConfirmDayName">Senin</strong>?</span>
+        <div style="display:flex; gap:8px;">
+          <button type="button" onclick="hideResetConfirm()" class="btn btn-ghost" style="padding:6px 10px; font-size:0.78rem;">Batal</button>
+          <button type="button" onclick="confirmResetDay()" class="btn btn-danger" style="padding:6px 12px; font-size:0.78rem;">Ya, Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TIMELINE TASK LIST ==================== -->
+    <main>
+      <div id="taskList" class="task-list"></div>
+
+      <div id="emptyState" class="empty-state hidden">
+        <div class="empty-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="3" ry="3"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+        </div>
+        <h3>Belum ada jadwal di hari ini</h3>
+        <p>Tambahkan rutinitas harianmu agar waktu lebih produktif dan terukur.</p>
+        <button type="button" onclick="openTaskModal()" class="btn btn-primary">+ Tambah Aktivitas Pertama</button>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- ==================== MODAL TAMBAH / EDIT JADWAL ==================== -->
+  <div id="taskModal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="taskModalTitle" class="modal-title">Tambah Jadwal Baru</h3>
+        <button type="button" onclick="closeTaskModal()" class="icon-btn" aria-label="Tutup">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="taskForm">
+        <input type="hidden" id="taskIdInput" />
+
+        <div class="form-group">
+          <label for="taskTitleInput" class="form-label">Nama Aktivitas *</label>
+          <input id="taskTitleInput" type="text" class="form-control" required placeholder="Contoh: Olahraga: Push-up 15x" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="taskDayInput" class="form-label">Hari *</label>
+            <select id="taskDayInput" class="form-control" required>
+              <option value="Senin">Senin</option>
+              <option value="Selasa">Selasa</option>
+              <option value="Rabu">Rabu</option>
+              <option value="Kamis">Kamis</option>
+              <option value="Jumat">Jumat</option>
+              <option value="Sabtu">Sabtu</option>
+              <option value="Minggu">Minggu</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="taskCategoryInput" class="form-label">Kategori</label>
+            <select id="taskCategoryInput" class="form-control">
+              <option value="Kesehatan">Kesehatan</option>
+              <option value="Pengembangan Diri">Pengembangan Diri</option>
+              <option value="Skill/Project">Skill/Project</option>
+              <option value="Akademik">Akademik</option>
+              <option value="Pribadi">Pribadi</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="taskStartInput" class="form-label">Jam Mulai *</label>
+            <input id="taskStartInput" type="time" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label for="taskEndInput" class="form-label">Jam Selesai (Opsional)</label>
+            <input id="taskEndInput" type="time" class="form-control" />
+          </div>
+        </div>
+
+        <label id="repeatWeekdaysWrap" class="checkbox-row">
+          <input id="repeatWeekdaysInput" type="checkbox" />
+          <span>Salin juga ke semua hari kerja (Senin–Jumat)</span>
+        </label>
+
+        <div class="modal-footer">
+          <button type="button" onclick="closeTaskModal()" class="btn btn-ghost">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Jadwal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL SYNC & PWA (3 TABS) ==================== -->
+  <div id="syncModal" class="modal-overlay hidden">
+    <div class="modal-box wide">
+      <div class="modal-header">
+        <h3 class="modal-title">Sync, Backup &amp; Setup PWA</h3>
+        <button type="button" onclick="closeSyncModal()" class="icon-btn" aria-label="Tutup">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 3 Tab Navigation -->
+      <div class="tab-bar">
+        <button id="tabBtnSheets" type="button" class="tab-btn active" onclick="switchSyncTab('sheets')">Google Sheets</button>
+        <button id="tabBtnJson" type="button" class="tab-btn" onclick="switchSyncTab('json')">Backup JSON</button>
+        <button id="tabBtnPwa" type="button" class="tab-btn" onclick="switchSyncTab('pwa')">Setup PWA GitHub</button>
+      </div>
+
+      <!-- TAB 1: GOOGLE SHEETS SYNC -->
+      <div id="panelSheets">
+        <div class="info-box">
+          Jadwal otomatis tersimpan lokal (100% offline). Hubungkan <strong>Google Apps Script</strong> jika ingin menyinkronkan jadwal antara HP dan laptop lewat Google Sheets.
+        </div>
+
+        <div class="form-group">
+          <label for="sheetsUrlInput" class="form-label">URL Web App Google Apps Script</label>
+          <div style="display:flex; gap:8px;">
+            <input id="sheetsUrlInput" type="url" class="form-control" placeholder="https://script.google.com/macros/s/.../exec" />
+            <button type="button" onclick="saveSheetsUrl()" class="btn btn-secondary">Simpan</button>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+          <button id="pushSheetsBtn" type="button" onclick="pushToSheets()" class="btn btn-primary">Kirim ke Sheets (Push)</button>
+          <button id="pullSheetsBtn" type="button" onclick="pullFromSheets()" class="btn btn-secondary">Ambil dari Sheets (Pull)</button>
+        </div>
+
+        <div class="code-block-wrap">
+          <div class="code-header">
+            <span>Kode Google Apps Script (doGet &amp; doPost)</span>
+            <button type="button" onclick="copyTextFromEl('appsScriptCode', 'Kode Apps Script disalin!')" class="btn btn-secondary" style="padding:5px 10px; font-size:0.74rem;">Salin Kode</button>
+          </div>
+          <pre id="appsScriptCode" class="code-box">function doGet() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  const data = sheet.getRange("A1").getValue();
+  return ContentService.createTextOutput(data ? data : "[]")
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  sheet.getRange("A1").setValue(e.postData.contents);
+  return ContentService.createTextOutput(JSON.stringify({ status: "ok" }))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+        </div>
+      </div>
+
+      <!-- TAB 2: BACKUP OFFLINE (JSON) -->
+      <div id="panelJson" class="hidden">
+        <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:16px;">
+          Cadangkan seluruh jadwalmu ke file <code>.json</code> secara offline atau pindahkan ke perangkat lain kapan saja.
+        </p>
+        <div class="backup-grid">
+          <button type="button" onclick="exportJson()" class="backup-card">
+            <strong>Export JSON</strong>
+            <span>Unduh semua jadwal ke perangkatmu.</span>
+          </button>
+          <label class="backup-card">
+            <strong>Import JSON</strong>
+            <span>Muat jadwal dari file cadangan.</span>
+            <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" onchange="importJson(event)" />
+          </label>
+        </div>
+      </div>
+
+      <!-- TAB 3: SETUP PWA GITHUB -->
+      <div id="panelPwa" class="hidden">
+        <div class="info-box">
+          Agar web bisa di-<strong>refresh saat mode pesawat</strong> dan <strong>di-install ke layar utama HP</strong> lewat GitHub Pages, tambahkan 2 file di bawah ini ke repository GitHub bersama <code>index.html</code>.
+        </div>
+        <ol class="steps-list">
+          <li>Buat file <code>manifest.json</code> dan <code>sw.js</code> di folder yang sama dengan <code>index.html</code>.</li>
+          <li>Upload ketiganya ke repository GitHub, lalu aktifkan <strong>Settings &rarr; Pages</strong>.</li>
+          <li>Buka link GitHub Pages di HP/Laptop, lalu klik tombol <strong>Install App</strong> di header.</li>
+        </ol>
+
+        <div class="code-block-wrap" style="margin-top:8px; padding-top:10px;">
+          <div class="code-header">
+            <span>1. manifest.json</span>
+            <button type="button" onclick="copyTextFromEl('manifestCode', 'manifest.json disalin!')" class="btn btn-secondary" style="padding:5px 10px; font-size:0.74rem;">Salin manifest.json</button>
+          </div>
+          <pre id="manifestCode" class="code-box">{
+  "name": "JadwalKu - Rutinitas Harian",
+  "short_name": "JadwalKu",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234f46e5'/%3E%3Cpath d='M28 52l14 14 30-32' stroke='white' stroke-width='10' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}</pre>
+        </div>
+
+        <div class="code-block-wrap">
+          <div class="code-header">
+            <span>2. sw.js (Service Worker Offline)</span>
+            <button type="button" onclick="copyTextFromEl('swCode', 'sw.js disalin!')" class="btn btn-secondary" style="padding:5px 10px; font-size:0.74rem;">Salin sw.js</button>
+          </div>
+          <pre id="swCode" class="code-box">const CACHE_NAME = 'jadwalku-offline-v1';
+const ASSETS = ['./', './index.html', './manifest.json'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(
+    caches.match(e.request).then((cached) => cached || fetch(e.request))
+  );
+});</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL KONFIRMASI HAPUS ==================== -->
+  <div id="deleteModal" class="modal-overlay hidden">
+    <div class="modal-box" style="max-width:380px;">
+      <h3 class="modal-title" style="margin-bottom:8px;">Hapus Jadwal?</h3>
+      <p id="deleteModalMsg" style="font-size:0.86rem; color:var(--text-muted); margin-bottom:20px;"></p>
+      <div class="modal-footer" style="margin-top:0;">
+        <button type="button" onclick="closeDeleteModal()" class="btn btn-ghost">Batal</button>
+        <button id="confirmDeleteBtn" type="button" class="btn btn-danger">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 1. KONSTANTA & STATE
+    // =========================================================================
+    const KEY_TASKS = 'jadwalku_tasks_v2';
+    const KEY_THEME = 'jadwalku_theme_v2';
+    const KEY_SHEETS = 'jadwalku_sheets_url_v2';
+
+    const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+    const WEEKDAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
+
+    const CATEGORY_CLASS = {
+      'Kesehatan': 'cat-kesehatan',
+      'Pengembangan Diri': 'cat-pengembangan',
+      'Skill/Project': 'cat-skill',
+      'Akademik': 'cat-akademik',
+      'Pribadi': 'cat-pribadi'
+    };
+
+    const DEFAULT_TASKS = [
+      { id: 'seed-1', day: 'Senin', startTime: '08:00', endTime: '08:20', title: 'Olahraga: Push-up 15x', category: 'Kesehatan', completed: false },
+      { id: 'seed-2', day: 'Senin', startTime: '10:00', endTime: '10:45', title: 'Baca buku', category: 'Pengembangan Diri', completed: false },
+      { id: 'seed-3', day: 'Senin', startTime: '11:00', endTime: '12:00', title: 'Ngoding', category: 'Skill/Project', completed: false },
+      { id: 'seed-4', day: 'Senin', startTime: '12:00', endTime: '13:00', title: 'Mengerjakan tugas', category: 'Akademik', completed: false }
+    ];
+
+    let tasks = [];
+    let activeDay = getTodayName();
+    let pendingDeleteId = null;
+    let deferredInstallPrompt = null;
+
+    // =========================================================================
+    // 2. PWA SERVICE WORKER, INSTALL PROMPT & NETWORK STATUS
+    // =========================================================================
+    window.addEventListener('load', () => {
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {
+          // Diamkan error di lingkungan preview sandbox
+        });
+      }
+    });
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById('installAppBtn').classList.remove('hidden');
+    });
+
+    document.getElementById('installAppBtn').addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        showToast('JadwalKu berhasil di-install!');
+      }
+      deferredInstallPrompt = null;
+      document.getElementById('installAppBtn').classList.add('hidden');
+    });
+
+    function updateNetworkStatus() {
+      const online = navigator.onLine;
+      const dot = document.getElementById('networkDot');
+      const text = document.getElementById('networkText');
+      if (online) {
+        dot.className = 'dot dot-online';
+        text.textContent = 'Online';
+      } else {
+        dot.className = 'dot dot-offline';
+        text.textContent = 'Offline — Mode Lokal';
+      }
+    }
+
+    window.addEventListener('online', () => {
+      updateNetworkStatus();
+      showToast('Kembali Online!');
+    });
+
+    window.addEventListener('offline', () => {
+      updateNetworkStatus();
+      showToast('Mode Offline aktif — semua jadwal tetap aman di lokal.', 'warning');
+    });
+
+    // =========================================================================
+    // 3. WAKTU, TANGGAL & STORAGE
+    // =========================================================================
+    function getTodayName() {
+      const map = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      return map[new Date().getDay()];
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('currentDateText').textContent = now.toLocaleDateString('id-ID', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      document.getElementById('digitalClock').textContent = `${hh}:${mm}:${ss}`;
+    }
+
+    function toMinutes(hhmm) {
+      if (!hhmm) return null;
+      const [h, m] = hhmm.split(':').map(Number);
+      return (h * 60) + (m || 0);
+    }
+
+    function loadTasks() {
+      try {
+        const raw = localStorage.getItem(KEY_TASKS);
+        if (!raw) {
+          tasks = [...DEFAULT_TASKS];
+          saveTasks();
+        } else {
+          const parsed = JSON.parse(raw);
+          tasks = Array.isArray(parsed) ? parsed : [...DEFAULT_TASKS];
+        }
+      } catch (err) {
+        tasks = [...DEFAULT_TASKS];
+      }
+    }
+
+    function saveTasks() {
+      try {
+        localStorage.setItem(KEY_TASKS, JSON.stringify(tasks));
+      } catch (err) {
+        showToast('Gagal menyimpan ke memori lokal.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 4. TEMA (DARK / LIGHT)
+    // =========================================================================
+    function initTheme() {
+      const saved = localStorage.getItem(KEY_THEME);
+      const preferDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const theme = saved || (preferDark ? 'dark' : 'dark');
+      applyTheme(theme);
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      const sun = document.getElementById('sunIcon');
+      const moon = document.getElementById('moonIcon');
+      if (theme === 'dark') {
+        sun.classList.remove('hidden');
+        moon.classList.add('hidden');
+      } else {
+        sun.classList.add('hidden');
+        moon.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      localStorage.setItem(KEY_THEME, next);
+      applyTheme(next);
+    });
+
+    // =========================================================================
+    // 5. RENDER UI
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function renderAll() {
+      renderDayNav();
+      renderProgress();
+      renderTasks();
+    }
+
+    function renderDayNav() {
+      const nav = document.getElementById('dayNav');
+      const today = getTodayName();
+
+      nav.innerHTML = DAYS.map((day) => {
+        const count = tasks.filter((t) => t.day === day).length;
+        const isActive = day === activeDay;
+        const isToday = day === today;
+        return `
+          <button type="button" class="day-tab ${isActive ? 'active' : ''}" onclick="selectDay('${day}')">
+            <span class="day-tab-name">
+              ${day}
+              ${isToday ? '<span class="today-dot" title="Hari Ini"></span>' : ''}
+            </span>
+            <span class="day-tab-count">${count} tugas</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderProgress() {
+      const dayTasks = tasks.filter((t) => t.day === activeDay);
+      const total = dayTasks.length;
+      const done = dayTasks.filter((t) => t.completed).length;
+      const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+
+      document.getElementById('activeDayTitle').textContent = `Jadwal ${activeDay}`;
+      document.getElementById('todayBadge').classList.toggle('hidden', activeDay !== getTodayName());
+      document.getElementById('progressSummary').textContent = `${done}/${total} selesai — ${pct}%`;
+      document.getElementById('progressPercent').textContent = `${pct}%`;
+      document.getElementById('progressBarFill').style.width = `${pct}%`;
+
+      let msg = 'Tambahkan jadwal untuk memulai harimu dengan teratur.';
+      if (total > 0) {
+        if (pct === 0) msg = 'Ayo mulai langkah pertamamu hari ini!';
+        else if (pct < 50) msg = 'Awal yang bagus! Teruskan momentumnya.';
+        else if (pct < 100) msg = 'Sudah lebih dari setengah jalan, sedikit lagi tuntas!';
+        else msg = 'Luar biasa! Semua jadwal hari ini selesai 100%!';
+      }
+      document.getElementById('motivationText').textContent = msg;
+    }
+
+    function renderTasks() {
+      const listEl = document.getElementById('taskList');
+      const emptyEl = document.getElementById('emptyState');
+
+      const dayTasks = tasks
+        .filter((t) => t.day === activeDay)
+        .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
+
+      if (dayTasks.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+
+      // Deteksi tugas "Sedang Berlangsung" atau "Berikutnya" jika melihat hari ini
+      let highlightId = null;
+      let highlightLabel = '';
+
+      if (activeDay === getTodayName()) {
+        const now = new Date();
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+
+        const ongoing = dayTasks.find((t) => {
+          if (t.completed) return false;
+          const start = toMinutes(t.startTime);
+          const end = toMinutes(t.endTime);
+          return end !== null ? (nowMin >= start && nowMin <= end) : (nowMin >= start && nowMin <= start + 30);
+        });
+
+        if (ongoing) {
+          highlightId = ongoing.id;
+          highlightLabel = 'Sedang Berlangsung';
+        } else {
+          const next = dayTasks.find((t) => !t.completed && toMinutes(t.startTime) > nowMin);
+          if (next) {
+            highlightId = next.id;
+            highlightLabel = 'Berikutnya';
+          }
+        }
+      }
+
+      listEl.innerHTML = dayTasks.map((task) => {
+        const isHighlight = task.id === highlightId;
+        const catClass = CATEGORY_CLASS[task.category] || 'cat-pribadi';
+
+        return `
+          <article class="task-card ${isHighlight ? 'is-highlight' : ''} ${task.completed ? 'is-completed' : ''}">
+            <button type="button" class="task-check ${task.completed ? 'checked' : ''}" onclick="toggleComplete('${task.id}')" aria-label="Tandai selesai">
+              ${task.completed ? `
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              ` : ''}
+            </button>
+
+            <div class="task-time">
+              <span>${escapeHtml(task.startTime)}</span>
+              ${task.endTime ? `<span class="task-time-end">${escapeHtml(task.endTime)}</span>` : ''}
+            </div>
+
+            <div class="task-body">
+              <div class="task-title-row">
+                <span class="task-title">${escapeHtml(task.title)}</span>
+                ${isHighlight ? `<span class="status-tag ${highlightLabel === 'Sedang Berlangsung' ? 'ongoing' : ''}">${highlightLabel}</span>` : ''}
+              </div>
+              <div class="task-meta">
+                <span class="cat-badge ${catClass}">${escapeHtml(task.category)}</span>
+              </div>
+            </div>
+
+            <div class="task-actions">
+              <button type="button" class="icon-btn" onclick="openTaskModal('${task.id}')" title="Edit jadwal" aria-label="Edit">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                </svg>
+              </button>
+              <button type="button" class="icon-btn delete" onclick="openDeleteModal('${task.id}')" title="Hapus jadwal" aria-label="Hapus">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                </svg>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. AKSI CRUD & RESET
+    // =========================================================================
+    function selectDay(day) {
+      activeDay = day;
+      hideResetConfirm();
+      renderAll();
+    }
+
+    function toggleComplete(id) {
+      const task = tasks.find((t) => t.id === id);
+      if (!task) return;
+      task.completed = !task.completed;
+      saveTasks();
+      renderAll();
+    }
+
+    function openTaskModal(editId = null) {
+      const modal = document.getElementById('taskModal');
+      const titleEl = document.getElementById('taskModalTitle');
+      const idIn = document.getElementById('taskIdInput');
+      const titleIn = document.getElementById('taskTitleInput');
+      const dayIn = document.getElementById('taskDayInput');
+      const catIn = document.getElementById('taskCategoryInput');
+      const startIn = document.getElementById('taskStartInput');
+      const endIn = document.getElementById('taskEndInput');
+      const repeatWrap = document.getElementById('repeatWeekdaysWrap');
+      const repeatIn = document.getElementById('repeatWeekdaysInput');
+
+      repeatIn.checked = false;
+
+      if (editId) {
+        const t = tasks.find((x) => x.id === editId);
+        if (!t) return;
+        titleEl.textContent = 'Edit Jadwal';
+        idIn.value = t.id;
+        titleIn.value = t.title;
+        dayIn.value = t.day;
+        catIn.value = t.category;
+        startIn.value = t.startTime;
+        endIn.value = t.endTime || '';
+        repeatWrap.classList.add('hidden');
+      } else {
+        titleEl.textContent = 'Tambah Jadwal Baru';
+        idIn.value = '';
+        titleIn.value = '';
+        dayIn.value = activeDay;
+        catIn.value = 'Kesehatan';
+        startIn.value = '08:00';
+        endIn.value = '';
+        repeatWrap.classList.remove('hidden');
+      }
+
+      modal.classList.remove('hidden');
+      setTimeout(() => titleIn.focus(), 50);
+    }
+
+    function closeTaskModal() {
+      document.getElementById('taskModal').classList.add('hidden');
+    }
+
+    document.getElementById('taskForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('taskIdInput').value;
+      const title = document.getElementById('taskTitleInput').value.trim();
+      const day = document.getElementById('taskDayInput').value;
+      const category = document.getElementById('taskCategoryInput').value;
+      const startTime = document.getElementById('taskStartInput').value;
+      const endTime = document.getElementById('taskEndInput').value;
+      const repeatWeekdays = document.getElementById('repeatWeekdaysInput').checked;
+
+      if (!title || !startTime) return;
+
+      if (id) {
+        const idx = tasks.findIndex((t) => t.id === id);
+        if (idx !== -1) {
+          tasks[idx] = { ...tasks[idx], title, day, category, startTime, endTime };
+        }
+        showToast('Jadwal berhasil diperbarui.');
+      } else {
+        const targetDays = repeatWeekdays ? WEEKDAYS : [day];
+        targetDays.forEach((d, i) => {
+          tasks.push({
+            id: `t-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+            day: d,
+            startTime,
+            endTime,
+            title,
+            category,
+            completed: false
+          });
+        });
+        showToast(repeatWeekdays ? 'Jadwal ditambahkan ke Senin–Jumat.' : 'Jadwal baru disimpan.');
+      }
+
+      activeDay = day;
+      saveTasks();
+      renderAll();
+      closeTaskModal();
+    });
+
+    // Inline Reset Confirmation
+    document.getElementById('resetDayBtn').addEventListener('click', () => {
+      const hasTasks = tasks.some((t) => t.day === activeDay);
+      if (!hasTasks) {
+        showToast('Belum ada jadwal di hari ini.', 'warning');
+        return;
+      }
+      document.getElementById('resetConfirmDayName').textContent = activeDay;
+      document.getElementById('inlineResetConfirm').classList.remove('hidden');
+    });
+
+    function hideResetConfirm() {
+      document.getElementById('inlineResetConfirm').classList.add('hidden');
+    }
+
+    function confirmResetDay() {
+      tasks.forEach((t) => {
+        if (t.day === activeDay) t.completed = false;
+      });
+      saveTasks();
+      hideResetConfirm();
+      renderAll();
+      showToast(`Centang hari ${activeDay} berhasil direset.`);
+    }
+
+    // Delete Modal
+    function openDeleteModal(id) {
+      const t = tasks.find((x) => x.id === id);
+      if (!t) return;
+      pendingDeleteId = id;
+      document.getElementById('deleteModalMsg').textContent = `Yakin ingin menghapus "${t.title}" (${t.startTime}) dari hari ${t.day}?`;
+      document.getElementById('deleteModal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      document.getElementById('deleteModal').classList.add('hidden');
+    }
+
+    document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+      if (!pendingDeleteId) return;
+      tasks = tasks.filter((t) => t.id !== pendingDeleteId);
+      saveTasks();
+      renderAll();
+      closeDeleteModal();
+      showToast('Jadwal dihapus.');
+    });
+
+    // =========================================================================
+    // 7. SYNC, BACKUP JSON & SETUP PWA MODAL
+    // =========================================================================
+    function openSyncModal() {
+      document.getElementById('sheetsUrlInput').value = localStorage.getItem(KEY_SHEETS) || '';
+      document.getElementById('syncModal').classList.remove('hidden');
+    }
+
+    function closeSyncModal() {
+      document.getElementById('syncModal').classList.add('hidden');
+    }
+
+    function switchSyncTab(tab) {
+      const tabs = ['sheets', 'json', 'pwa'];
+      tabs.forEach((name) => {
+        const cap = name.charAt(0).toUpperCase() + name.slice(1);
+        document.getElementById(`tabBtn${cap}`).classList.toggle('active', name === tab);
+        document.getElementById(`panel${cap}`).classList.toggle('hidden', name !== tab);
+      });
+    }
+
+    function saveSheetsUrl() {
+      const url = document.getElementById('sheetsUrlInput').value.trim();
+      localStorage.setItem(KEY_SHEETS, url);
+      showToast(url ? 'URL Google Sheets disimpan.' : 'URL dihapus.');
+    }
+
+    async function pushToSheets() {
+      if (!navigator.onLine) {
+        showToast('Kamu sedang Offline. Hubungkan internet untuk sync.', 'warning');
+        return;
+      }
+      const url = (localStorage.getItem(KEY_SHEETS) || document.getElementById('sheetsUrlInput').value).trim();
+      if (!url) {
+        showToast('Masukkan & simpan URL Apps Script dulu.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('pushSheetsBtn');
+      const oldText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Mengirim...';
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(tasks)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        showToast('Jadwal berhasil dikirim ke Google Sheets!');
+      } catch (err) {
+        showToast('Gagal kirim ke Sheets. Cek URL & izin Deploy.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldText;
+      }
+    }
+
+    async function pullFromSheets() {
+      if (!navigator.onLine) {
+        showToast('Kamu sedang Offline. Hubungkan internet untuk sync.', 'warning');
+        return;
+      }
+      const url = (localStorage.getItem(KEY_SHEETS) || document.getElementById('sheetsUrlInput').value).trim();
+      if (!url) {
+        showToast('Masukkan & simpan URL Apps Script dulu.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('pullSheetsBtn');
+      const oldText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Mengambil...';
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!Array.isArray(data)) throw new Error('Format tidak valid');
+        tasks = data;
+        saveTasks();
+        renderAll();
+        showToast('Jadwal berhasil diambil dari Google Sheets!');
+        closeSyncModal();
+      } catch (err) {
+        showToast('Gagal mengambil data dari Sheets.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldText;
+      }
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(tasks, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `jadwalku-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON berhasil diunduh.');
+    }
+
+    function importJson(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed)) throw new Error('Invalid');
+          tasks = parsed;
+          saveTasks();
+          renderAll();
+          showToast('Jadwal berhasil diimpor!');
+          closeSyncModal();
+        } catch (err) {
+          showToast('File JSON tidak valid.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function copyTextFromEl(elId, successMsg) {
+      const text = document.getElementById(elId).textContent;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (err) {
+        showToast('Gagal menyalin teks.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 8. TOAST & STARTUP
+    // =========================================================================
+    function showToast(message, type = 'default') {
+      const wrap = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = `toast ${type !== 'default' ? type : ''}`;
+      el.textContent = message;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    document.getElementById('openAddBtn').addEventListener('click', () => openTaskModal());
+    document.getElementById('openSyncBtn').addEventListener('click', openSyncModal);
+
+    // Tutup modal saat klik backdrop
+    ['taskModal', 'syncModal', 'deleteModal'].forEach((id) => {
+      document.getElementById(id).addEventListener('click', function (e) {
+        if (e.target === this) this.classList.add('hidden');
+      });
+    });
+
+    // Inisialisasi Aplikasi
+    initTheme();
+    updateNetworkStatus();
+    loadTasks();
+    updateClock();
+    setInterval(updateClock, 1000);
+    renderAll();
+  </script>
+</body>
+</html>
